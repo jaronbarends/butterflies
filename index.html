@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="nl-nl">
+<head>
+  <meta charset="UTF-8">
+  
+  <title>Lots of butterflies</title>
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <style>/* create a variable that holds the progress percentage
+    you can't animate custom properties by default; you have
+    to define what kind of value it is with @property */
+    @property --progress {
+      initial-value: 0;
+      inherits: false;
+      syntax: '<number>';
+    }
+    
+    @keyframes progress {
+      from {
+        --progress: 0;
+      }
+      to {
+        --progress: 1;
+      }
+    }
+    
+    /* regular code for moving along sine wave */
+    
+    .shape-container {
+      /* --RANDOM-START-ANGLE: 0; */
+      --PI: 3.1415;
+      /*--WAVE-COUNT: 2; /* number of waves to do over the element's width */
+      --TOTAL-ANGLE: calc(var(--WAVE-COUNT) * 2 * var(--PI)); /* one wave is 2PI radians */
+      --UNIT: 1vw; /* we need to use the same unit for all calculations. Keep variables unit-less as long as possible, and only apply units when assigning to css properties */
+      --r: 5; /* radius in --UNITs of circle we'll use as reference */
+      --CONTAINER-WIDTH: 120; /* container's width in --UNITs */
+      
+      --x: calc(var(--progress) * var(--CONTAINER-WIDTH)); /* current x-position in --UNITs */
+      --ROTATION-PER-LENGTH-UNIT: calc(var(--TOTAL-ANGLE) / var(--CONTAINER-WIDTH));
+      --alpha-reference-angle: calc(var(--ROTATION-PER-LENGTH-UNIT) * var(--x) * 1rad + var(--RANDOM-START-ANGLE) * 1rad); /* current angle of reference circle */
+      /*--alpha-reference-angle: calc(var(--ROTATION-PER-LENGTH-UNIT) * var(--x) * 1rad + 3.14rad); /* current angle of reference circle */
+      --y: calc(-1 * var(--r) * sin(var(--alpha-reference-angle))); /* current y-position in --UNITs */
+    
+      /* for calculations, we need to use x and y without units;
+      now add units so we can use them with actual css properties */
+      --x-with-unit: calc(var(--x) * var(--UNIT));
+      --y-with-unit: calc(var(--y) * var(--UNIT));
+    
+      /*
+      to get tangent at any point on the sine curve, we need the derived function
+      of the sine function. Generally, for a function of the form
+      f(x) = a * sin(b * x)
+      the derived function is
+      f'(x) = a * b * cos( b * x)
+      The angle beta corresponding to that tangent is the atan of that value.
+      In our case a equals --r, 
+      b equals --ROTATION-PER-LENGTH-UNIT
+        */
+      --tan: calc(-1 * var(--r) * var(--ROTATION-PER-LENGTH-UNIT) * cos(var(--alpha-reference-angle)));
+      --beta-tangent-angle: atan(var(--tan));
+    
+      position: fixed;
+      top: 100px;
+      left: -5vw;
+      width: calc(var(--CONTAINER-WIDTH) * var(--UNIT));
+      animation: progress var(--duration) linear infinite;
+      animation-delay: var(--delay, 0);
+      rotate: var(--rotate, 0);
+    }
+    
+    .shape {
+      --shape-width: 50px;
+      --shape-height: 10px;
+      position: absolute;
+      z-index: 1;
+      top: calc( -0.5 * var(--shape-height));
+      left: calc( -0.5 * var(--shape-width));
+      width: var(--shape-width);
+      height: var(--shape-height);
+      translate: var(--x-with-unit) var(--y-with-unit);
+      rotate: var(--beta-tangent-angle);
+    }
+    
+    /* code that overrules shape-container's code to vary r value */
+    .butterfly-container {
+      /* introduce 2nd reference circle to use angle of */
+      --RADIUS-WAVE-COUNT: 0.5; /* use 0.5 wave, so sine-value is always positive */
+      --RADIUS-TOTAL-ANGLE: calc(var(--RADIUS-WAVE-COUNT) * 2 * var(--PI));
+      --r-min: 2; /* minimum radius */
+      --r-max: 10; /* maximum radius */
+      --delta-r: calc(var(--r-max) - var(--r-min));
+      --gamma-reference-angle: calc(var(--progress) * var(--RADIUS-TOTAL-ANGLE));
+      /* overwrite r we use in sine-wave-base */
+      --r: calc(var(--r-min) + var(--delta-r) * sin(var(--gamma-reference-angle)));
+      
+      top: var(--top, 40vh);
+    }
+    
+    /* CSS for the butterfly's fluttering animation */
+    
+    @keyframes flutter {
+      from {
+        transform: rotateX(0);
+      }
+      to {
+        transform: rotateX(80deg);
+      }
+    }
+    
+    .butterfly {
+      width: var(--butterfly-width);
+      background: none;
+      color: var(--butterfly-color, hotpink);
+    
+      & path {
+        fill: currentColor;
+      }
+    }
+    
+    .butterfly__wing {
+      /* transform origin is based on the svg, not the wing's edge */
+      transform-origin: center center;
+      animation: flutter var(--flutter-duration) alternate infinite;
+    }
+    
+  </style>
+</head>
+<body>
+  <template id="clone-src">
+    <div class="shape-container butterfly-container">
+      <div class="shape butterfly">
+        <!-- <img src="/article-assets/butterfly-animation/images/butterfly-static.svg" /> -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 200">
+          <g class="butterfly__wing">
+            <path d="M75.13 100s59.42 41.22 56.79 82.78c-.77 12.12-6.14 19.32-23.41 16.67C59.79 191.97 55.75 131.44 64 100h11.13Z"/>
+            <path d="M68.22 100c1.15 19.13-4.22 72.17-29.35 70.47-23.04-1.56-40.43-16.38-38.76-28.04 2.69-18.75 39.33-41.3 47.58-42.43h20.53Z"/>
+          </g>
+          <g class="butterfly__wing">
+            <path id="bfy-wing-2a" d="M75.13 100s59.42-41.22 56.79-82.78C131.15 5.1 125.78-2.1 108.51.55 59.79 8.03 55.75 68.56 64 100h11.13Z"/>
+            <path id="bfy-wing-2b" d="M68.22 100C69.37 80.87 64 27.83 38.87 29.53 15.83 31.09-1.56 45.91.11 57.57 2.8 76.32 39.44 98.87 47.69 100h20.53Z"/>
+          </g>
+          <g class="butterfly__body">
+            <path d="M82.59 102.81a4.806 4.806 0 0 0 3.85 1.92c2.65 0 4.8-2.12 4.8-4.74s-2.15-4.74-4.8-4.74c-1.58 0-2.98.76-3.85 1.92-2.69-1.17-7.01-1.92-11.88-1.92-3.19 0-6.15.33-8.56.88-2.42-.55-5.37-.88-8.56-.88-4.22 0-8.03.57-10.72 1.48-2.69-.91-6.5-1.48-10.72-1.48-8.16 0-14.77 2.12-14.77 4.74s6.61 4.74 14.77 4.74c4.22 0 8.03-.57 10.72-1.48 2.69.91 6.5 1.48 10.72 1.48 3.19 0 6.15-.33 8.56-.88 2.42.55 5.37.88 8.56.88 4.87 0 9.19-.76 11.88-1.92Z"/>
+            <path d="M89.97 101.73s0-.1.01-.15c.08-.51.56-.85 1.08-.77 12.36 1.97 28.14 10.97 33.05 23.76a.933.933 0 0 1-.55 1.2.94.94 0 0 1-1.21-.54c-4.66-12.14-19.75-20.7-31.59-22.59a.931.931 0 0 1-.79-.91Z"/>
+            <path d="M89.97 98.27s0 .1.01.15c.08.51.56.85 1.08.77 12.36-1.97 28.14-10.97 33.05-23.76a.933.933 0 0 0-.55-1.2.94.94 0 0 0-1.21.54c-4.66 12.14-19.75 20.7-31.59 22.59-.46.07-.79.47-.79.91Z"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </template>
+  
+
+  <script>
+    const setProp = (elm, prop, value) => {
+      elm.style.setProperty(prop, value);
+    };
+
+    const setRandomProps = (elm) => {
+      // const hue = Math.round(150 * Math.random()) + 230;
+      const hue = Math.round(320 * Math.random()) + 120;
+      const lightness = Math.round(60 * Math.random()) + 20;
+      const saturation = Math.round(60 * Math.random()) + 40;
+      const hsl = `hsl(${hue}deg ${saturation}% ${lightness}%)`;
+      setProp(elm, '--butterfly-color', hsl);
+      const top = `${ Math.round(80 * Math.random()) + 5 }vh`;
+      setProp(elm, '--top', top);
+      const startAngle = Math.random(Math.PI);
+      setProp(elm, '--RANDOM-START-ANGLE', startAngle);
+      // const waveCount = Math.ceil(3 * Math.random());
+      const waveCount = 2 * Math.random();
+      setProp(elm, '--WAVE-COUNT', waveCount);
+      const duration = `${ Math.round(4000 * Math.random()) + 2000 }ms`;
+      setProp(elm, '--duration', duration);
+      const delay = `${ Math.round(3000 * Math.random())}ms`;
+      setProp(elm, '--delay', delay);
+      const rotate = `${ 20 * Math.random() - 10 }deg`;
+      setProp(elm, '--rotate', rotate);
+      // const Math.
+      const flutterDuration = `${ Math.round(150 * Math.random()) + 100}ms`;
+      setProp(elm, '--flutter-duration', flutterDuration);
+      const butterFlyWidth = `${Math.round(20 * Math.random()) + 40 }px`;
+      setProp(elm, '--butterfly-width', butterFlyWidth);
+    }
+
+    const amount = 30;
+    const cloneSrc = document.getElementById('clone-src');
+    for (let i=0; i<amount; i++) {
+      const butterflyContainer = document.createElement('div');
+      butterflyContainer.classList.add('shape-container', 'butterfly-container');
+      setRandomProps(butterflyContainer);
+
+      const butterfly = cloneSrc.content.cloneNode(true);
+      butterflyContainer.appendChild(butterfly);
+      document.body.appendChild(butterflyContainer);
+    }
+  </script>
+</body>
+</html>
